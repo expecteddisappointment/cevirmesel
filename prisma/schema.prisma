@@ -1,0 +1,192 @@
+// Çevirmesel — veri modeli taslağı
+// Supabase Postgres (Londra bölgesi) üzerinde çalışacak şekilde tasarlandı.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Müşteri ────────────────────────────────────────────────
+model Customer {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  fullName    String
+  phone       String?
+  companyName String?           // Kurumsal müşteri (hukuk bürosu vb.)
+  isCorporate Boolean  @default(false)
+  discountPct Int      @default(0)
+  address     String?           // Posta ile teslim için
+  orders      Order[]
+  createdAt   DateTime @default(now())
+}
+
+// ─── Sipariş ────────────────────────────────────────────────
+model Order {
+  id            String       @id @default(cuid())
+  reference     String       @unique   // Ör. CVM-2026-0042 (müşteriye görünen)
+  customerId    String
+  customer      Customer     @relation(fields: [customerId], references: [id])
+  status        OrderStatus  @default(TASLAK)
+
+  sourceLang    String       @default("tr")
+  targetLang    String       @default("en")
+  urgency       Urgency      @default(STANDART)
+  delivery      DeliveryType @default(DIJITAL)
+  purpose       String?      // Home Office, üniversite, mahkeme... (çeviri tonu için)
+  customerNote  String?
+
+  documents     Document[]
+  quote         Quote?
+  payment       Payment?
+  invoice       Invoice?
+  events        OrderEvent[]   // Denetim kaydı (audit log)
+
+  dueAt         DateTime?      // Teslim tarihi (SLA)
+  deliveredAt   DateTime?
+  purgeAt       DateTime?      // GDPR: dosyaların otomatik silinme tarihi
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+enum OrderStatus {
+  TASLAK
+  TEKLIF_BEKLIYOR     // Fiyat manuel onay bekliyor (belirsiz belge)
+  TEKLIF_GONDERILDI
+  ODEME_BEKLIYOR
+  ODENDI
+  AI_CEVIRIYOR
+  KONTROLDE           // Tercüman kontrolünde
+  REVIZYON            // Müşteri revizyon istedi
+  ONAYLANDI
+  TESLIM_EDILDI
+  KAPANDI
+  IPTAL
+  IADE
+}
+
+enum Urgency {
+  STANDART   // 3 iş günü
+  HIZLI      // 24 saat
+  AYNI_GUN
+}
+
+enum DeliveryType {
+  DIJITAL          // İmzalı PDF
+  POSTA            // Basılı + ıslak imza
+  NOTER            // Noter onaylı
+  APOSTIL          // Noter + apostil
+}
+
+// ─── Belge ──────────────────────────────────────────────────
+model Document {
+  id             String        @id @default(cuid())
+  orderId        String
+  order          Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  originalPath   String        // Supabase Storage yolu (şifreli bucket)
+  originalName   String
+  mimeType       String
+  pageCount      Int?
+  wordCount      Int?
+  docType        DocumentType  @default(DIGER)
+  docTypeConfidence Float?     // Claude'un tür tahmini güveni (0–1)
+
+  draftText      String?       // Claude taslağı
+  flaggedTerms   Json?         // [{ term, suggestion, reason }] — kontrol edilmesi gerekenler
+  finalText      String?       // Tercümanın onayladığı metin
+  finalPdfPath   String?       // Sertifikalı çıktı
+  verifyCode     String?       @unique  // QR doğrulama kodu
+
+  reviewedAt     DateTime?
+  approvedById   String?
+  createdAt      DateTime      @default(now())
+}
+
+enum DocumentType {
+  NUFUS_KAYIT_ORNEGI
+  DOGUM_BELGESI
+  EVLILIK_CUZDANI
+  BOSANMA_KARARI
+  DIPLOMA
+  TRANSKRIPT
+  SABIKA_KAYDI
+  EHLIYET
+  TAPU
+  VEKALETNAME
+  MAHKEME_KARARI
+  SOZLESME
+  BANKA_DOKUMU
+  SAGLIK_RAPORU
+  DIGER
+}
+
+// ─── Teklif / Ödeme / Fatura ───────────────────────────────
+model Quote {
+  id          String   @id @default(cuid())
+  orderId     String   @unique
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  currency    String   @default("GBP")
+  lineItems   Json     // [{ label, amount }] — fiyat motorunun dökümü
+  subtotal    Int      // Kuruş/penny cinsinden
+  vat         Int      @default(0)
+  total       Int
+  autoApproved Boolean @default(true)   // false ise tercüman elle onayladı/düzeltti
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime @default(now())
+}
+
+model Payment {
+  id              String   @id @default(cuid())
+  orderId         String   @unique
+  order           Order    @relation(fields: [orderId], references: [id])
+  stripeSessionId String   @unique
+  amount          Int
+  currency        String
+  status          String   // pending | paid | refunded
+  paidAt          DateTime?
+}
+
+model Invoice {
+  id        String   @id @default(cuid())
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id])
+  number    String   @unique   // INV-2026-0042
+  pdfPath   String
+  issuedAt  DateTime @default(now())
+}
+
+// ─── Denetim kaydı ─────────────────────────────────────────
+model OrderEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  from      OrderStatus?
+  to        OrderStatus
+  actor     String      // "system" | "customer" | tercüman e-postası
+  note      String?
+  createdAt DateTime    @default(now())
+}
+
+// ─── Terimce ve çeviri belleği (Faz 2) ─────────────────────
+model GlossaryTerm {
+  id        String   @id @default(cuid())
+  source    String          // "muris"
+  target    String          // "the deceased (decedent)"
+  sourceLang String  @default("tr")
+  domain    String?         // miras, aile, ceza, ticaret...
+  note      String?
+  @@unique([source, sourceLang])
+}
+
+model TranslationMemory {
+  id         String   @id @default(cuid())
+  sourceText String
+  targetText String
+  docType    DocumentType?
+  createdAt  DateTime @default(now())
+}

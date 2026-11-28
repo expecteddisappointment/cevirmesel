@@ -1,0 +1,918 @@
+<title>Çevirmesel Prototip</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: app chrome with sticky tab bar; each tab is one view of the prototype (site, quote, customer panel, translator panel, plan) */
+:root{
+  --bg:#f4f6f9; --surface:#ffffff; --surface-2:#eef1f6; --ink:#172033; --muted:#5a6477; --line:#dce1e9;
+  --accent:#8e2a3b; --accent-ink:#ffffff; --accent-soft:#f6e8eb;
+  --navy:#16233a; --on-navy:#eef1f7; --on-navy-muted:#a9b4c9;
+  --ok:#2c7a57; --ok-soft:#e3f2ea; --warn:#a8670f; --warn-soft:#fbf0dc; --info:#2f5d9e; --info-soft:#e5edf8;
+  --flag:#fff0b8; --flag-ink:#5a4300;
+  --f-display:"Spectral", Georgia, "Times New Roman", serif;
+  --f-body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0e131c; --surface:#161d2a; --surface-2:#1d2636; --ink:#e7ebf2; --muted:#9aa4b7; --line:#2a3447;
+  --accent:#e58597; --accent-ink:#1a0d11; --accent-soft:#3a2229;
+  --navy:#0a101a; --on-navy:#eef1f7; --on-navy-muted:#97a3ba;
+  --ok:#5cc497; --ok-soft:#183427; --warn:#e3ad5a; --warn-soft:#3a2c14; --info:#86aee8; --info-soft:#1b2a42;
+  --flag:#4d3f10; --flag-ink:#ffe28a; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0e131c; --surface:#161d2a; --surface-2:#1d2636; --ink:#e7ebf2; --muted:#9aa4b7; --line:#2a3447;
+  --accent:#e58597; --accent-ink:#1a0d11; --accent-soft:#3a2229;
+  --navy:#0a101a; --on-navy:#eef1f7; --on-navy-muted:#97a3ba;
+  --ok:#5cc497; --ok-soft:#183427; --warn:#e3ad5a; --warn-soft:#3a2c14; --info:#86aee8; --info-soft:#1b2a42;
+  --flag:#4d3f10; --flag-ink:#ffe28a; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
+h1,h2,h3,h4{font-family:var(--f-display);font-weight:600;line-height:1.2;text-wrap:balance;margin:0}
+p{margin:0}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.mono{font-family:var(--f-mono)}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---- Prototype chrome ---- */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--surface)}
+.chrome{position:sticky;top:env(safe-area-inset-top, 0px);z-index:9;background:var(--surface);border-bottom:1px solid var(--line)}
+.chrome .wrap{display:flex;align-items:center;gap:16px;padding-block:10px;flex-wrap:wrap}
+.proto-tag{font-family:var(--f-mono);font-size:11px;padding:3px 8px;border:1px dashed var(--muted);border-radius:4px;color:var(--muted);white-space:nowrap}
+.tabs{display:flex;gap:4px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.tabs a{text-decoration:none;padding:7px 12px;border-radius:6px;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap}
+.tabs a:hover{background:var(--surface-2);color:var(--ink)}
+.tabs a[aria-current="page"]{background:var(--ink);color:var(--bg)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:8px;border:1px solid transparent;font-weight:600;cursor:pointer;text-decoration:none;font-size:15px}
+.btn-primary{background:var(--accent);color:var(--accent-ink)}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-ghost{background:transparent;border-color:var(--line)}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn-light{background:var(--on-navy);color:#16233a}
+.btn-outline-light{border-color:rgba(238,241,247,.35);color:var(--on-navy);background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.p-ok{background:var(--ok-soft);color:var(--ok)} .p-warn{background:var(--warn-soft);color:var(--warn)}
+.p-info{background:var(--info-soft);color:var(--info)} .p-acc{background:var(--accent-soft);color:var(--accent)}
+.p-mute{background:var(--surface-2);color:var(--muted)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+section.view{display:block}
+.view-pad{padding-block:40px 72px}
+.sample-note{font-size:12px;color:var(--muted);font-style:italic}
+
+/* ---- SITE ---- */
+.site-nav{background:var(--navy);color:var(--on-navy)}
+.site-nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-size:22px;font-weight:700}
+.seal{width:34px;height:34px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;color:var(--accent);font-size:13px;font-family:var(--f-mono);font-weight:500;background:rgba(255,255,255,.04)}
+.site-links{display:flex;gap:20px;font-size:14px;color:var(--on-navy-muted);flex-wrap:wrap}
+.site-links span{cursor:default}
+.lang{font-family:var(--f-mono);font-size:12px;border:1px solid rgba(238,241,247,.3);padding:3px 8px;border-radius:4px}
+.hero{background:var(--navy);color:var(--on-navy);padding-block:40px 64px}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+.hero h1{font-size:clamp(32px,4.6vw,52px);font-weight:600;letter-spacing:-.01em}
+.hero h1 em{font-style:italic;color:var(--accent)}
+.hero p.lead{font-size:18px;color:var(--on-navy-muted);margin-top:18px;max-width:34em}
+.hero .ctas{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
+.hero .trust{display:flex;gap:22px;margin-top:32px;flex-wrap:wrap;font-size:13px;color:var(--on-navy-muted)}
+.hero .trust b{color:var(--on-navy);font-weight:600;display:block;font-size:14px}
+
+/* certificate visual */
+.cert{background:#fbfbf8;color:#1d2433;border-radius:6px;padding:26px 26px 22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);transform:rotate(1.5deg);position:relative;font-size:12px;max-width:100%}
+.cert h4{font-family:var(--f-display);font-size:14px;letter-spacing:.06em;text-transform:uppercase;text-align:center;border-bottom:1px solid #c9ccd3;padding-bottom:10px;margin-bottom:12px;color:#1d2433}
+.cert .rows{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-family:var(--f-mono);font-size:11px}
+.cert .rows span:nth-child(odd){color:#6a7181}
+.cert .foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:18px;gap:12px}
+.cert .sig{font-family:var(--f-display);font-style:italic;font-size:20px;color:#25356b;border-bottom:1px solid #9aa0ad;padding:0 18px 2px 0}
+.stamp{position:absolute;right:22px;top:92px;width:92px;height:92px;border-radius:50%;border:3px double #8e2a3b;color:#8e2a3b;display:grid;place-items:center;text-align:center;font-family:var(--f-mono);font-size:8.5px;line-height:1.3;transform:rotate(-14deg);opacity:.85}
+.qr{width:58px;height:58px;display:grid;grid-template-columns:repeat(7,1fr);gap:1px;flex-shrink:0}
+.qr i{background:#1d2433}
+.qr i.o{background:transparent}
+
+.band{padding-block:64px}
+.band.alt{background:var(--surface)}
+.sec-head{max-width:640px;margin-bottom:32px}
+.sec-head h2{font-size:clamp(26px,3vw,34px);margin-top:6px}
+.sec-head p{color:var(--muted);margin-top:10px}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;counter-reset:s}
+.step{position:relative;padding-top:44px}
+.step::before{counter-increment:s;content:counter(s);position:absolute;top:0;left:0;width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-family:var(--f-display);font-weight:700;display:grid;place-items:center}
+.step h3{font-size:18px}
+.step p{color:var(--muted);font-size:14px;margin-top:6px}
+
+.price-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.price{padding:18px;display:flex;flex-direction:column;gap:6px}
+.price .amt{font-family:var(--f-display);font-size:26px;font-weight:600}
+.price .amt small{font-family:var(--f-body);font-size:13px;color:var(--muted);font-weight:400}
+.price .nm{font-weight:600}
+.price .tr{font-size:13px;color:var(--muted)}
+
+.usp{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.usp h3{font-size:19px;margin-bottom:6px}
+.usp p{color:var(--muted);font-size:14px}
+.usp .ic{width:40px;height:40px;border-radius:8px;background:var(--surface-2);display:grid;place-items:center;margin-bottom:14px;color:var(--accent)}
+
+.faq{display:grid;gap:10px;max-width:760px}
+.faq details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 18px}
+.faq summary{cursor:pointer;font-weight:600}
+.faq details p{color:var(--muted);margin-top:8px;font-size:14px}
+
+.site-foot{background:var(--navy);color:var(--on-navy-muted);font-size:13px}
+.site-foot .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-block:28px}
+
+/* ---- QUOTE ---- */
+.quote-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:start}
+.form-card{padding:24px;display:grid;gap:20px}
+.field{display:grid;gap:6px}
+.field label,.field .lbl{font-weight:600;font-size:14px}
+.field .hint{font-size:12px;color:var(--muted)}
+select,input[type="number"],input[type="text"],input[type="email"]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;cursor:pointer;background:var(--surface-2);transition:border-color .15s}
+.drop:hover,.drop.over{border-color:var(--accent)}
+.drop strong{display:block;font-size:15px}
+.drop input{display:none}
+.ai-box{border:1px solid var(--info);background:var(--info-soft);border-radius:8px;padding:12px 14px;font-size:14px;display:grid;gap:4px}
+.ai-box .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg.four{grid-template-columns:repeat(2,1fr)}
+.seg label{border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;display:grid;gap:2px;font-size:14px}
+.seg label small{color:var(--muted);font-size:12px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.summary{padding:22px;position:sticky;top:calc(env(safe-area-inset-top, 0px) + 72px)}
+.summary h3{font-size:20px}
+.lines{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px;font-size:14px}
+.lines li{display:flex;justify-content:space-between;gap:12px}
+.lines li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:14px}
+.total b{font-family:var(--f-display);font-size:32px}
+.review-flag{margin-top:12px;font-size:13px;padding:10px 12px;border-radius:8px;background:var(--warn-soft);color:var(--warn)}
+.success{text-align:center;padding:12px 0 4px}
+.success .big{font-family:var(--f-display);font-size:22px}
+
+/* ---- CUSTOMER PANEL ---- */
+.panel-grid{display:grid;grid-template-columns:280px 1fr;gap:24px;align-items:start}
+.order-list{display:grid;gap:8px;padding:10px}
+.order-item{padding:12px;border-radius:8px;cursor:pointer;display:grid;gap:4px;border:1px solid transparent;background:none;text-align:left;width:100%}
+.order-item:hover{background:var(--surface-2)}
+.order-item.on{border-color:var(--line);background:var(--surface-2)}
+.timeline{list-style:none;margin:20px 0 0;padding:0;display:grid}
+.timeline li{display:grid;grid-template-columns:28px 1fr;gap:14px;position:relative;padding-bottom:22px}
+.timeline li::after{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:var(--line)}
+.timeline li:last-child::after{display:none}
+.timeline .dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:13px;font-weight:700;z-index:1}
+.timeline li.done .dot{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.timeline li.done::after{background:var(--ok)}
+.timeline li.now .dot{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.timeline .t{font-weight:600}
+.timeline .d{font-size:13px;color:var(--muted)}
+.files{display:grid;gap:8px;margin-top:6px}
+.file{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;flex-wrap:wrap}
+
+/* ---- TRANSLATOR PANEL ---- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.stat{padding:16px 18px}
+.stat .v{font-family:var(--f-display);font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat .k{font-size:13px;color:var(--muted)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--surface-2)}
+tbody tr.on{background:var(--accent-soft)}
+.editor{display:grid;grid-template-columns:1fr 1fr 260px;gap:0;margin-top:22px;overflow:hidden}
+.ed-col{padding:18px;min-width:0;border-right:1px solid var(--line)}
+.ed-col:last-child{border-right:none;background:var(--surface-2)}
+.ed-col h4{font-family:var(--f-body);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;font-weight:600}
+.doc{font-family:var(--f-mono);font-size:12.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.doc[contenteditable="true"]{outline:none;border-radius:6px}
+.doc[contenteditable="true"]:focus{box-shadow:0 0 0 2px var(--accent-soft)}
+mark{background:var(--flag);color:var(--flag-ink);padding:0 2px;border-radius:3px;cursor:help}
+mark.ok{background:var(--ok-soft);color:var(--ok)}
+.flags{display:grid;gap:10px}
+.flagc{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;display:grid;gap:4px}
+.flagc .term{font-family:var(--f-mono);font-weight:500}
+.flagc .why{color:var(--muted);font-size:12px}
+.flagc button{justify-self:start;font-size:12px;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--surface-2);cursor:pointer}
+.flagc.done{opacity:.55}
+.ed-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-top:1px solid var(--line);grid-column:1/-1;flex-wrap:wrap;background:var(--surface)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:8px;font-size:14px;font-weight:500;opacity:0;transition:.25s;z-index:20;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---- PLAN ---- */
+.plan-hero{background:var(--surface);border-bottom:1px solid var(--line)}
+.plan-hero .wrap{padding-block:44px 36px}
+.plan-hero h1{font-size:clamp(30px,4vw,44px)}
+.plan-hero p{color:var(--muted);font-size:17px;margin-top:12px;max-width:44em}
+.rule{margin-top:22px;display:flex;gap:14px;align-items:flex-start;background:var(--accent-soft);border-radius:10px;padding:16px 18px;max-width:760px}
+.rule b{color:var(--accent)}
+.toc{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}
+.toc a{font-size:13px;text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+.toc a:hover{color:var(--ink);border-color:var(--ink)}
+.plan-sec{padding-block:48px;border-bottom:1px solid var(--line)}
+.plan-sec:last-of-type{border-bottom:none}
+
+.lanes{display:grid;grid-template-columns:120px repeat(5,minmax(150px,1fr));gap:10px;min-width:900px}
+.lane-lbl{font-weight:600;font-size:13px;display:flex;align-items:center;gap:8px;padding:10px 0}
+.lane-lbl i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.box{border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.45;border:1px solid var(--line);background:var(--surface)}
+.box b{display:block;font-size:13px;margin-bottom:2px}
+.box.c{border-left:4px solid var(--info)} .box.s{border-left:4px solid var(--muted)} .box.t{border-left:4px solid var(--accent)}
+.box.empty{border:none;background:none}
+.stage-h{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;padding:4px 2px;border-bottom:2px solid var(--line)}
+.flow-scroll{overflow-x:auto;padding-bottom:6px}
+
+.states{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:20px;font-size:13px}
+.states .st{font-family:var(--f-mono);font-size:12px;padding:5px 9px;border-radius:6px;background:var(--surface);border:1px solid var(--line)}
+.states .st.key{border-color:var(--accent);color:var(--accent)}
+.states .ar{color:var(--muted)}
+
+.filter{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.filter button{border:1px solid var(--line);background:var(--surface);padding:6px 14px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:500}
+.filter button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mods{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.mod{padding:16px;display:grid;gap:6px;align-content:start}
+.mod .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mod h3{font-family:var(--f-body);font-size:15px;font-weight:600}
+.mod p{font-size:13px;color:var(--muted)}
+
+.ideas{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.idea{padding:18px;display:grid;gap:8px;align-content:start}
+.idea h3{font-size:17px}
+.idea p{font-size:14px;color:var(--muted)}
+.idea .tag{font-size:12px;color:var(--accent);font-weight:600}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.check{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.check label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer;font-size:14px}
+.check input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex-shrink:0}
+.check label:has(input:checked){opacity:.6}
+.check label:has(input:checked) .ct{text-decoration:line-through}
+.check small{display:block;color:var(--muted);font-size:12px}
+.note-box{border:1px solid var(--line);border-left:4px solid var(--info);border-radius:8px;padding:14px 16px;background:var(--surface);font-size:14px}
+.progress{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:6px 0 14px}
+.progress i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+
+.stack{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.layer{padding:14px 16px;display:grid;gap:4px}
+.layer .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.layer .v{font-weight:600;font-size:16px}
+.layer p{font-size:13px;color:var(--muted)}
+
+.cost-row{display:grid;grid-template-columns:200px 1fr 90px;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cost-row .bar{height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.cost-row .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.cost-row .val{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.cost-total{display:flex;justify-content:space-between;align-items:baseline;padding-top:14px;gap:12px;flex-wrap:wrap}
+.cost-total b{font-family:var(--f-display);font-size:28px}
+
+.road{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.phase{padding:20px;display:grid;gap:10px;align-content:start;border-top:4px solid var(--line)}
+.phase.p1{border-top-color:var(--accent)} .phase.p2{border-top-color:var(--info)} .phase.p3{border-top-color:var(--muted)}
+.phase h3{font-size:20px}
+.phase .dur{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.phase ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:4px}
+
+.qs{counter-reset:q;display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.q{padding:16px 18px 16px 56px;position:relative;font-size:14px}
+.q::before{counter-increment:q;content:counter(q);position:absolute;left:16px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-weight:700;font-family:var(--f-display)}
+.q b{display:block;font-size:15px;margin-bottom:2px}
+
+@media (max-width:900px){
+  .hero-grid,.quote-grid,.panel-grid,.two{grid-template-columns:1fr}
+  .steps,.price-grid,.stats{grid-template-columns:repeat(2,1fr)}
+  .usp,.mods,.ideas,.stack,.road{grid-template-columns:1fr 1fr}
+  .editor{grid-template-columns:1fr}
+  .ed-col{border-right:none;border-bottom:1px solid var(--line)}
+  .summary{position:static}
+  .cert{transform:none}
+}
+@media (max-width:560px){
+  .steps,.price-grid,.usp,.mods,.ideas,.stack,.road,.qs{grid-template-columns:1fr}
+  .seg{grid-template-columns:1fr}
+  .cost-row{grid-template-columns:1fr 70px}
+  .cost-row .bar{grid-column:1/-1;grid-row:2}
+  .site-links{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="chrome">
+  <div class="wrap">
+    <span class="proto-tag">TASLAK · PROTOTİP</span>
+    <nav class="tabs" aria-label="Prototip bölümleri">
+      <a href="#site">Web sitesi</a>
+      <a href="#teklif">Teklif al</a>
+      <a href="#hesabim">Müşteri paneli</a>
+      <a href="#yonetim">Tercüman paneli</a>
+      <a href="#plan">Proje planı</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ============ SITE ============ -->
+<section class="view" id="v-site">
+  <div class="site-nav">
+    <div class="wrap">
+      <div class="brand"><span class="seal">Ç</span>Çevirmesel</div>
+      <div class="site-links"><span>Hizmetler</span><span>Fiyatlar</span><span>Nasıl çalışır</span><span>SSS</span><span>İletişim</span></div>
+      <span class="lang">TR | EN</span>
+    </div>
+  </div>
+  <div class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow" style="color:var(--on-navy-muted)">Türkçe ⇄ İngilizce onaylı tercüme · Londra</p>
+        <h1>Home Office'in kabul ettiği onaylı tercüme, <em>avukat imzasıyla</em>.</h1>
+        <p class="lead">Belgenizi yükleyin, fiyatı hemen görün, online ödeyin. Tercümeniz bir İngiliz solicitor tarafından kontrol edilip onaylanır ve size e-postayla gelir.</p>
+        <div class="ctas">
+          <a class="btn btn-primary" href="#teklif">Anında fiyat al</a>
+          <a class="btn btn-outline-light" href="#hesabim">Siparişimi takip et</a>
+        </div>
+        <div class="trust">
+          <div><b>Solicitor onaylı</b>Her tercüme imzalı</div>
+          <div><b>24 saatte teslim</b>Hızlı seçeneğiyle</div>
+          <div><b>QR doğrulamalı</b>Kurumlar tek tıkla teyit eder</div>
+        </div>
+      </div>
+      <div class="cert" aria-label="Örnek onaylı tercüme belgesi">
+        <h4>Translator's Certificate of Accuracy</h4>
+        <div class="rows">
+          <span>Reference</span><span>CVM-2026-0042</span>
+          <span>Document</span><span>Civil Registry Record</span>
+          <span>Languages</span><span>Turkish → English</span>
+          <span>Pages</span><span>2</span>
+          <span>Date</span><span>26/11/2026</span>
+        </div>
+        <p style="margin-top:12px;font-size:11.5px;line-height:1.55">I hereby certify that the attached document is a true, accurate and complete translation of the original document presented to me.</p>
+        <div class="stamp">CERTIFIED<br>TRANSLATION<br>· LONDON ·</div>
+        <div class="foot">
+          <div><div class="sig">E. Örnek</div><div style="font-size:10px;color:#6a7181;margin-top:4px">Solicitor &amp; Certified Translator</div></div>
+          <div class="qr" id="qr" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="band">
+    <div class="wrap">
+      <div class="sec-head"><p class="eyebrow">Nasıl çalışır</p><h2>Dört adımda kapınıza gelen tercüme</h2></div>
+      <div class="steps">
+        <div class="step"><h3>Belgenizi yükleyin</h3><p>PDF, fotoğraf veya tarama. Sistem belge türünü ve sayfa sayısını otomatik tanır.</p></div>
+        <div class="step"><h3>Fiyatı görün, ödeyin</h3><p>Fiyat saniyeler içinde çıkar. Kart, Apple Pay veya Google Pay ile güvenle ödeyin.</p></div>
+        <div class="step"><h3>Uzman kontrolü</h3><p>Tercümeniz hazırlanır, solicitor tarafından satır satır kontrol edilip onaylanır.</p></div>
+        <div class="step"><h3>Teslim</h3><p>İmzalı ve QR kodlu PDF e-postanıza gelir. İsterseniz ıslak imzalı nüsha postayla gönderilir.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="band alt">
+    <div class="wrap">
+      <div class="sec-head"><p class="eyebrow">Fiyatlar</p><h2>Şeffaf, sayfa başı sabit fiyat</h2><p>Standart belgelerde sayfa başı fiyat. Sözleşme ve mahkeme kararı gibi serbest metinlerde kelime başı £0,12. <span class="sample-note">Rakamlar örnektir.</span></p></div>
+      <div class="price-grid">
+        <div class="card price"><span class="nm">Nüfus Kayıt Örneği</span><span class="tr">Civil Registry Record</span><span class="amt">£35 <small>/ sayfa</small></span></div>
+        <div class="card price"><span class="nm">Doğum Belgesi</span><span class="tr">Birth Certificate</span><span class="amt">£35 <small>/ sayfa</small></span></div>
+        <div class="card price"><span class="nm">Evlilik Cüzdanı</span><span class="tr">Marriage Certificate</span><span class="amt">£35 <small>/ sayfa</small></span></div>
+        <div class="card price"><span class="nm">Sabıka Kaydı</span><span class="tr">Criminal Record</span><span class="amt">£35 <small>/ sayfa</small></span></div>
+        <div class="card price"><span class="nm">Diploma</span><span class="tr">Diploma</span><span class="amt">£35 <small>/ sayfa</small></span></div>
+        <div class="card price"><span class="nm">Transkript</span><span class="tr">Transcript</span><span class="amt">£40 <small>/ sayfa</small></span></div>
+        <div class="card price"><span class="nm">Ehliyet</span><span class="tr">Driving Licence</span><span class="amt">£30 <small>/ sayfa</small></span></div>
+        <div class="card price"><span class="nm">Banka Dökümü</span><span class="tr">Bank Statement</span><span class="amt">£40 <small>/ sayfa</small></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="band">
+    <div class="wrap">
+      <div class="sec-head"><p class="eyebrow">Neden biz</p><h2>Bir avukatın titizliğiyle tercüme</h2></div>
+      <div class="usp">
+        <div><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg></div><h3>Hukuki terminolojiye hâkim</h3><p>Miras, boşanma, vekâlet ve mahkeme belgelerinde hukuki kavramlar İngiliz hukukundaki doğru karşılıklarıyla çevrilir.</p></div>
+        <div><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg></div><h3>Doğrulanabilir</h3><p>Her tercümede QR kod bulunur. Home Office, üniversite veya banka, belgenin gerçekliğini online teyit edebilir.</p></div>
+        <div><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div><h3>Verileriniz güvende</h3><p>Belgeler İngiltere'deki şifreli sunucularda tutulur ve teslimden 90 gün sonra otomatik silinir. UK GDPR uyumlu.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="band alt">
+    <div class="wrap">
+      <div class="sec-head"><p class="eyebrow">Sık sorulan sorular</p><h2>Merak edilenler</h2></div>
+      <div class="faq">
+        <details><summary>Tercümeleriniz Home Office tarafından kabul ediliyor mu?</summary><p>Evet. Home Office, tercümanın doğruluk beyanı, imzası, tarihi ve iletişim bilgilerini içeren onaylı tercümeleri kabul eder. Tercümelerimiz bu bilgilerin tamamını içerir.</p></details>
+        <details><summary>Türkiye'de kullanacağım belgeler için ne yapmalıyım?</summary><p>Türkiye'deki kurumlar genellikle noter onayı ve apostil ister. Sipariş sırasında "Noter + Apostil" seçeneğini işaretlemeniz yeterli, süreci biz yürütürüz.</p></details>
+        <details><summary>Orijinal belgeyi göndermem gerekiyor mu?</summary><p>Hayır. Net bir tarama veya telefonla çekilmiş fotoğraf yeterlidir.</p></details>
+        <details><summary>Ne kadar sürede teslim ediyorsunuz?</summary><p>Standart teslim 3 iş günüdür. Hızlı (24 saat) ve aynı gün seçenekleri ek ücretle sunulur.</p></details>
+      </div>
+    </div>
+  </div>
+  <footer class="site-foot"><div class="wrap"><span>© 2026 Çevirmesel Ltd · Londra</span><span>Gizlilik · Hizmet şartları · ICO kayıt no: (alınacak)</span></div></footer>
+</section>
+
+<!-- ============ QUOTE ============ -->
+<section class="view" id="v-teklif" hidden>
+  <div class="wrap view-pad">
+    <div class="sec-head"><p class="eyebrow">Anında teklif</p><h2>Belgenizi yükleyin, fiyatınızı hemen görün</h2><p>Bu ekran çalışıyor: seçenekleri değiştirdikçe fiyat, sistemdeki gerçek fiyat kurallarıyla yeniden hesaplanır.</p></div>
+    <div class="quote-grid">
+      <form class="card form-card" id="qform" novalidate>
+        <div class="field">
+          <span class="lbl">Belge</span>
+          <label class="drop" id="drop" for="file">
+            <input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png">
+            <strong>Dosyayı buraya sürükleyin veya seçin</strong>
+            <span class="muted" style="font-size:13px">PDF, JPG veya PNG · en fazla 20 MB</span>
+          </label>
+          <div class="ai-box" id="aibox" hidden>
+            <div class="row"><b id="fname">dosya.pdf</b><span class="pill p-info">AI analizi</span></div>
+            <div class="row"><span>Tanınan belge türü</span><b>Nüfus Kayıt Örneği · %96 güven</b></div>
+            <div class="row"><span>Sayfa / kelime</span><b class="num">2 sayfa · 412 kelime</b></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="dtype">Belge türü</label>
+          <select id="dtype">
+            <option value="NUFUS_KAYIT_ORNEGI">Nüfus Kayıt Örneği</option>
+            <option value="DOGUM_BELGESI">Doğum Belgesi</option>
+            <option value="EVLILIK_CUZDANI">Evlilik Cüzdanı</option>
+            <option value="SABIKA_KAYDI">Sabıka Kaydı</option>
+            <option value="DIPLOMA">Diploma</option>
+            <option value="TRANSKRIPT">Transkript</option>
+            <option value="EHLIYET">Ehliyet</option>
+            <option value="BANKA_DOKUMU">Banka Dökümü</option>
+            <option value="SOZLESME">Sözleşme (kelime başı)</option>
+            <option value="MAHKEME_KARARI">Mahkeme Kararı (kelime başı)</option>
+          </select>
+          <span class="hint">Yüklediğiniz belgeden otomatik doldurulur, gerekirse değiştirebilirsiniz.</span>
+        </div>
+        <div class="field" id="f-pages">
+          <label for="pages">Sayfa sayısı</label>
+          <input type="number" id="pages" min="1" max="200" value="2">
+        </div>
+        <div class="field" id="f-words" hidden>
+          <label for="words">Kelime sayısı</label>
+          <input type="number" id="words" min="1" max="100000" value="1200">
+        </div>
+        <div class="field">
+          <span class="lbl">Teslim süresi</span>
+          <div class="seg">
+            <label><input type="radio" name="urg" value="STANDART" checked><b>Standart</b><small>3 iş günü</small></label>
+            <label><input type="radio" name="urg" value="HIZLI"><b>Hızlı</b><small>24 saat · +%50</small></label>
+            <label><input type="radio" name="urg" value="AYNI_GUN"><b>Aynı gün</b><small>+%100</small></label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Teslim şekli</span>
+          <div class="seg four">
+            <label><input type="radio" name="del" value="DIJITAL" checked><b>Dijital PDF</b><small>İmzalı, QR kodlu</small></label>
+            <label><input type="radio" name="del" value="POSTA"><b>Posta</b><small>Islak imzalı · +£8</small></label>
+            <label><input type="radio" name="del" value="NOTER"><b>Noter onaylı</b><small>+£75</small></label>
+            <label><input type="radio" name="del" value="APOSTIL"><b>Noter + Apostil</b><small>Türkiye için · +£120</small></label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="purpose">Tercüme nerede kullanılacak?</label>
+          <select id="purpose"><option>UK Home Office (vize / oturum)</option><option>Üniversite başvurusu</option><option>Mahkeme / hukuki süreç</option><option>Banka / finans</option><option>Türkiye'de resmi kurum</option><option>Diğer</option></select>
+          <span class="hint">Çevirinin üslubu ve gereken onay türü buna göre belirlenir.</span>
+        </div>
+      </form>
+
+      <aside class="card summary" aria-live="polite">
+        <div id="sum-main">
+          <p class="eyebrow">Fiyat teklifi</p>
+          <h3 style="margin-top:4px">Sipariş özeti</h3>
+          <ul class="lines" id="lines"></ul>
+          <div class="total"><span>Toplam</span><b class="num" id="total">£0</b></div>
+          <div class="review-flag" id="review" hidden>Bu belge türünde fiyat, tercüman tarafından kontrol edildikten sonra kesinleşir. Teklifiniz birkaç saat içinde e-postanıza gelir.</div>
+          <div class="field" style="margin-top:16px"><label for="email">E-posta adresiniz</label><input type="email" id="email" placeholder="ad@ornek.com"></div>
+          <button class="btn btn-primary" id="pay" style="width:100%;margin-top:14px">Teklifi kabul et ve öde</button>
+          <p class="muted" style="font-size:12px;margin-top:10px;text-align:center">Stripe ile güvenli ödeme · Fatura otomatik gönderilir</p>
+        </div>
+        <div class="success" id="sum-ok" hidden>
+          <p class="big">Ödeme sayfasına yönlendiriliyorsunuz</p>
+          <p class="muted" style="margin-top:8px;font-size:14px">Gerçek sistemde burada Stripe ödeme sayfası açılır. Ödeme sonrası sipariş numaranız <b class="mono">CVM-2026-0043</b> olur ve faturanız e-postanıza gelir.</p>
+          <a class="btn btn-ghost" href="#hesabim" style="margin-top:16px">Müşteri panelini gör</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CUSTOMER PANEL ============ -->
+<section class="view" id="v-hesabim" hidden>
+  <div class="wrap view-pad">
+    <div class="sec-head"><p class="eyebrow">Müşteri paneli</p><h2>Merhaba Ayşe Hanım</h2><p>Müşteriler şifre yerine e-postalarına gelen tek kullanımlık bağlantıyla giriş yapar. <span class="sample-note">Örnek müşteri ve siparişler.</span></p></div>
+    <div class="panel-grid">
+      <div class="card order-list" id="olist"></div>
+      <div class="card" style="padding:24px" id="odetail"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TRANSLATOR PANEL ============ -->
+<section class="view" id="v-yonetim" hidden>
+  <div class="wrap view-pad">
+    <div class="sec-head"><p class="eyebrow">Tercüman paneli</p><h2>Bugünkü iş kuyruğu</h2><p>Ablanın günlük çalışma ekranı. Claude taslağı hazırlar, abla sadece kontrol eder, düzeltir ve onaylar. <span class="sample-note">Rakamlar ve siparişler örnektir.</span></p></div>
+    <div class="stats">
+      <div class="card stat"><div class="v">3</div><div class="k">Kontrol bekleyen</div></div>
+      <div class="card stat"><div class="v">2</div><div class="k">Bugün teslim edilecek</div></div>
+      <div class="card stat"><div class="v">1</div><div class="k">Fiyat onayı bekleyen</div></div>
+      <div class="card stat"><div class="v num">£2.340</div><div class="k">Bu ayki gelir</div></div>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>Sipariş</th><th>Müşteri</th><th>Belge</th><th>Durum</th><th>Teslim</th><th>İşaretli terim</th></tr></thead>
+        <tbody id="queue">
+          <tr class="on" data-i="0"><td class="mono">CVM-2026-0042</td><td>Ayşe Yılmaz</td><td>Nüfus Kayıt Örneği · 2 s.</td><td><span class="pill p-acc">Kontrolde</span></td><td><span class="pill p-warn">Bugün 17:00</span></td><td class="num">3</td></tr>
+          <tr data-i="1"><td class="mono">CVM-2026-0040</td><td>Mehmet Demir</td><td>Diploma · 1 s.</td><td><span class="pill p-acc">Kontrolde</span></td><td><span class="pill p-warn">Bugün 18:00</span></td><td class="num">1</td></tr>
+          <tr data-i="2"><td class="mono">CVM-2026-0039</td><td>Kaya Hukuk Bürosu</td><td>Mahkeme Kararı · 6 s.</td><td><span class="pill p-info">Fiyat onayı</span></td><td><span class="pill p-mute">—</span></td><td class="num">—</td></tr>
+          <tr data-i="3"><td class="mono">CVM-2026-0038</td><td>Elif Şahin</td><td>Sabıka Kaydı · 1 s.</td><td><span class="pill p-acc">Kontrolde</span></td><td><span class="pill p-ok">29 Kas</span></td><td class="num">0</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card editor">
+      <div class="ed-col">
+        <h4>Orijinal belge (Türkçe)</h4>
+        <div class="doc">T.C. İÇİŞLERİ BAKANLIĞI
+NÜFUS VE VATANDAŞLIK İŞLERİ GENEL MÜDÜRLÜĞÜ
+<b>NÜFUS KAYIT ÖRNEĞİ</b>
+
+İl: İZMİR   İlçe: KARŞIYAKA
+Mahalle/Köy: BOSTANLI
+Cilt No: 0123  Hane No: 45
+
+Adı: AYŞE   Soyadı: YILMAZ
+T.C. Kimlik No: 12345678901
+Baba Adı: HASAN  Ana Adı: FATMA
+Doğum Yeri ve Tarihi: İZMİR 14/03/1990
+Medeni Hali: EVLİ
+Olaylar: Evlenme ile <mark>hane</mark> değişikliği
+<mark>Şerh</mark>: Yoktur.
+
+[Mühür]  [İmza]
+Düzenleme Tarihi: 20/11/2026
+Belge Doğrulama Kodu: <mark>N5K8-2XQ7</mark></div>
+      </div>
+      <div class="ed-col">
+        <h4>Claude taslağı (İngilizce) · düzenlenebilir</h4>
+        <div class="doc" contenteditable="true" spellcheck="false" id="draft">REPUBLIC OF TURKEY MINISTRY OF INTERIOR
+GENERAL DIRECTORATE OF CIVIL REGISTRATION AND NATIONALITY
+<b>CIVIL REGISTRY RECORD (NÜFUS KAYIT ÖRNEĞİ)</b>
+
+Province: İZMİR   District: KARŞIYAKA
+Neighbourhood/Village: BOSTANLI
+Volume No: 0123  <mark data-f="0">Household</mark> No: 45
+
+Name: AYŞE   Surname: YILMAZ
+Turkish ID No: 12345678901
+Father's Name: HASAN  Mother's Name: FATMA
+Place and Date of Birth: İZMİR 14/03/1990
+Marital Status: MARRIED
+Events: Change of <mark data-f="0">household</mark> upon marriage
+<mark data-f="1">Annotation</mark>: None.
+
+[Seal]  [Signature]
+Date of Issue: 20/11/2026
+Document Verification Code: <mark data-f="2">N5K8-2XQ7</mark></div>
+      </div>
+      <div class="ed-col">
+        <h4>Kontrol edilecekler (3)</h4>
+        <div class="flags" id="flags">
+          <div class="flagc"><span class="term">hane → Household</span><span class="why">"Family register" da kullanılabilir. Terim sözlüğünde kayıt yok.</span><button data-k="0">Onayla</button></div>
+          <div class="flagc"><span class="term">Şerh → Annotation</span><span class="why">Hukuki bağlamda "endorsement" veya "marginal note" da olabilir.</span><button data-k="1">Onayla</button></div>
+          <div class="flagc"><span class="term">N5K8-2XQ7</span><span class="why">Taramada "5" ve "S" karışabilir. Orijinalden teyit edin.</span><button data-k="2">Onayla</button></div>
+        </div>
+      </div>
+      <div class="ed-actions">
+        <span class="muted" style="font-size:13px" id="flagstat">3 terim kontrol bekliyor</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-ghost" id="regen">Taslağı yeniden oluştur</button>
+          <button class="btn btn-primary" id="approve" disabled>Onayla ve müşteriye gönder</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PLAN ============ -->
+<section class="view" id="v-plan" hidden>
+  <div class="plan-hero">
+    <div class="wrap">
+      <p class="eyebrow">Proje planı</p>
+      <h1>Onaylı tercüme otomasyon sistemi</h1>
+      <p>Türkçe ⇄ İngilizce onaylı tercüme işini, müşterinin belge yüklemesinden tercümenin teslimine kadar tek bir web sitesi ve arka plan otomasyonu üzerinden yürütmek.</p>
+      <div class="rule"><div><b>Temel kural:</b> Yapay zekâ taslak hazırlar, tercüman onaylar. Onaylanmamış hiçbir tercüme müşteriye gitmez. Ablanın işi kontrol etmek, düzeltmek ve onaylamak. Geri kalan her şey otomatik.</div></div>
+      <nav class="toc" aria-label="Plan bölümleri">
+        <a href="#plan" data-jump="p-flow">İş akışı</a><a href="#plan" data-jump="p-mods">Modüller</a><a href="#plan" data-jump="p-ideas">Fark yaratacak fikirler</a><a href="#plan" data-jump="p-legal">Yasal kontrol listesi</a><a href="#plan" data-jump="p-tech">Teknik altyapı</a><a href="#plan" data-jump="p-cost">Aylık gider</a><a href="#plan" data-jump="p-road">Yol haritası</a><a href="#plan" data-jump="p-q">Ablaya sorular</a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="plan-sec" id="p-flow">
+      <div class="sec-head"><p class="eyebrow">1 · İş akışı</p><h2>Bir sipariş baştan sona nasıl ilerler</h2><p>Üç taraf var: müşteri, sistem (otomatik) ve tercüman. Tercümanın elle yaptığı iş yalnızca kırmızı kutular.</p></div>
+      <div class="flow-scroll">
+        <div class="lanes">
+          <div></div>
+          <div class="stage-h">Başvuru</div><div class="stage-h">Teklif ve ödeme</div><div class="stage-h">Tercüme</div><div class="stage-h">Kontrol</div><div class="stage-h">Teslim</div>
+
+          <div class="lane-lbl"><i style="background:var(--info)"></i>Müşteri</div>
+          <div class="box c"><b>Belge yükler</b>Dil, aciliyet ve teslim şeklini seçer</div>
+          <div class="box c"><b>Teklifi kabul eder</b>Stripe ile öder</div>
+          <div class="box empty"></div>
+          <div class="box empty"></div>
+          <div class="box c"><b>Tercümeyi alır</b>E-posta + panel, doğrulama linki</div>
+
+          <div class="lane-lbl"><i style="background:var(--muted)"></i>Sistem</div>
+          <div class="box s"><b>Belgeyi analiz eder</b>Türü tanır, sayfa ve kelime sayar, fiyat hesaplar</div>
+          <div class="box s"><b>Teklif ve fatura</b>Teklifi gönderir, ödeme gelince faturayı keser</div>
+          <div class="box s"><b>Claude taslağı</b>Terim sözlüğüyle çevirir, belirsiz terimleri işaretler</div>
+          <div class="box s"><b>Sertifikalı PDF</b>Onay beyanı, imza, kaşe, QR kod ekler</div>
+          <div class="box s"><b>Takip işleri</b>Yorum isteği (3 gün), dosya silme (90 gün)</div>
+
+          <div class="lane-lbl"><i style="background:var(--accent)"></i>Tercüman</div>
+          <div class="box empty"></div>
+          <div class="box t"><b>Fiyat onayı</b>Yalnızca belirsiz belgelerde</div>
+          <div class="box empty"></div>
+          <div class="box t"><b>Kontrol ve onay</b>Yan yana editörde düzeltir, tek tıkla onaylar</div>
+          <div class="box empty"></div>
+        </div>
+      </div>
+      <p class="eyebrow" style="margin-top:28px">Sipariş durumları</p>
+      <div class="states">
+        <span class="st">Taslak</span><span class="ar">→</span><span class="st">Teklif gönderildi</span><span class="ar">→</span><span class="st">Ödeme bekliyor</span><span class="ar">→</span><span class="st">Ödendi</span><span class="ar">→</span><span class="st">AI çeviriyor</span><span class="ar">→</span><span class="st key">Kontrolde</span><span class="ar">→</span><span class="st key">Onaylandı</span><span class="ar">→</span><span class="st">Teslim edildi</span><span class="ar">→</span><span class="st">Kapandı</span>
+      </div>
+      <p class="muted" style="font-size:13px;margin-top:8px">Yan durumlar: Teklif bekliyor (fiyat onayı) · Revizyon · İptal · İade</p>
+    </div>
+
+    <div class="plan-sec" id="p-mods">
+      <div class="sec-head"><p class="eyebrow">2 · Modüller</p><h2>Sistemi oluşturan 18 parça</h2><p>Aşamaya göre filtreleyin.</p></div>
+      <div class="filter" id="modfilter">
+        <button aria-pressed="true" data-p="all">Tümü</button><button aria-pressed="false" data-p="MVP">İlk sürüm</button><button aria-pressed="false" data-p="Faz 2">Faz 2</button><button aria-pressed="false" data-p="Faz 3">Faz 3</button>
+      </div>
+      <div class="mods" id="mods"></div>
+    </div>
+
+    <div class="plan-sec" id="p-ideas">
+      <div class="sec-head"><p class="eyebrow">3 · Fark yaratacak fikirler</p><h2>Rakiplerden ayıracak özellikler</h2></div>
+      <div class="ideas">
+        <div class="card idea"><span class="tag">Pazarlama</span><h3>Solicitor onaylı tercüme</h3><p>Ablanın avukat olması rakiplerin çoğunda olmayan bir güvence. Sitede ve her belgede öne çıkarılmalı.</p></div>
+        <div class="card idea"><span class="tag">Güven</span><h3>QR doğrulama</h3><p>Her tercümenin altında QR kod var. Okutan kurum, belgenin gerçekten onaylandığını doğrulama sayfasında görür.</p></div>
+        <div class="card idea"><span class="tag">Zaman kazancı</span><h3>İşaretli terimler</h3><p>Claude emin olmadığı terimleri ayrıca listeler. Abla önce bunlara bakar, kontrol süresi ciddi kısalır.</p></div>
+        <div class="card idea"><span class="tag">Tutarlılık</span><h3>Hazır belge şablonları</h3><p>Nüfus kayıt örneği gibi sık gelen belgeler hep aynı düzende çıkar. Hızlı ve kurumsal görünür.</p></div>
+        <div class="card idea"><span class="tag">Gelir</span><h3>Aciliyet ve teslim seçenekleri</h3><p>24 saat (+%50), aynı gün (+%100), ıslak imzalı posta, noter ve apostil. Her biri ek gelir kalemi.</p></div>
+        <div class="card idea"><span class="tag">Büyüme</span><h3>Otomatik yorum ve referans</h3><p>Teslimden 3 gün sonra Google yorum isteği. Göçmenlik avukatlarına yönlendirme indirimi.</p></div>
+      </div>
+    </div>
+
+    <div class="plan-sec" id="p-legal">
+      <div class="sec-head"><p class="eyebrow">4 · Yasal kontrol listesi</p><h2>İngiltere'de başlamadan önce</h2><p>İşaretledikleriniz bu tarayıcıda hatırlanır.</p></div>
+      <div class="two">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px"><span class="muted">İlerleme</span><b id="chk-count" class="num">0 / 8</b></div>
+          <div class="progress"><i id="chk-bar"></i></div>
+          <ul class="check" id="checklist">
+            <li><label><input type="checkbox" id="c1"><span class="ct">ICO kaydı<small>Kişisel veri işleyen her işletme için zorunlu, yıllık yaklaşık £40–60</small></span></label></li>
+            <li><label><input type="checkbox" id="c2"><span class="ct">Gizlilik politikası ve veri saklama süresi<small>UK GDPR: ör. teslimden 90 gün sonra otomatik silme</small></span></label></li>
+            <li><label><input type="checkbox" id="c3"><span class="ct">Yapay zekâ kullanımının açıklanması<small>Hizmet şartlarında "taslak AI destekli, nihai tercüme tercüman onaylı"</small></span></label></li>
+            <li><label><input type="checkbox" id="c4"><span class="ct">Claude API veri ayarları<small>Ticari API verisi model eğitiminde kullanılmaz; istenirse sıfır veri saklama talep edilebilir</small></span></label></li>
+            <li><label><input type="checkbox" id="c5"><span class="ct">Mesleki sorumluluk sigortası<small>Tercüme işini kapsadığı ayrıca kontrol edilmeli</small></span></label></li>
+            <li><label><input type="checkbox" id="c6"><span class="ct">CIOL veya ITI üyeliği<small>Onaylı tercüman olarak güvenilirlik için önerilir</small></span></label></li>
+            <li><label><input type="checkbox" id="c7"><span class="ct">Şirket kuruluşu ve iş bankası hesabı<small>Ltd şirket, KDV eşiği (£90.000) takibi</small></span></label></li>
+            <li><label><input type="checkbox" id="c8"><span class="ct">Hizmet şartları<small>İade politikası, revizyon hakkı, sorumluluk sınırı</small></span></label></li>
+          </ul>
+        </div>
+        <div style="display:grid;gap:12px;align-content:start">
+          <div class="note-box"><b>"Yeminli tercüman" İngiltere'de yok.</b><br>Türkiye'deki noter yeminli tercüman sisteminin İngiltere'de karşılığı yok. Orada geçerli olan <b>certified translation</b>: tercümanın doğruluk beyanı, imzası, tarihi ve iletişim bilgileri.</div>
+          <div class="note-box"><b>Türkiye'de kullanılacak belgeler</b><br>Türk kurumları genellikle noter onayı ve apostil ister. Bu, sitede ayrı bir ek hizmet olarak satılabilir.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="plan-sec" id="p-tech">
+      <div class="sec-head"><p class="eyebrow">5 · Teknik altyapı</p><h2>Hangi parça neyle yapılacak</h2></div>
+      <div class="stack">
+        <div class="card layer"><span class="k">Web sitesi ve paneller</span><span class="v">Next.js</span><p>Site, müşteri paneli ve tercüman paneli tek projede.</p></div>
+        <div class="card layer"><span class="k">Veritabanı, dosyalar, giriş</span><span class="v">Supabase · Londra</span><p>Veriler İngiltere'de, dosyalar şifreli.</p></div>
+        <div class="card layer"><span class="k">Yapay zekâ</span><span class="v">Claude API</span><p>Taranmış PDF'i okur, belge türünü tanır, tercüme taslağı yazar.</p></div>
+        <div class="card layer"><span class="k">Ödeme ve fatura</span><span class="v">Stripe</span><p>Kart, Apple Pay, Google Pay. Otomatik fatura ve iade.</p></div>
+        <div class="card layer"><span class="k">Arka plan işleri</span><span class="v">Inngest</span><p>Tercüme, hatırlatma e-postaları, otomatik dosya silme.</p></div>
+        <div class="card layer"><span class="k">E-posta</span><span class="v">Resend</span><p>Teklif, fatura, teslim ve hatırlatma e-postaları.</p></div>
+      </div>
+    </div>
+
+    <div class="plan-sec" id="p-cost">
+      <div class="sec-head"><p class="eyebrow">6 · Aylık gider</p><h2>Başlangıçta yaklaşık £50–70 sabit gider</h2><p>Bunun üstüne her ödemede Stripe komisyonu ve kullanım kadar Claude ücreti eklenir.</p></div>
+      <div class="card" style="padding:8px 22px 20px">
+        <div class="cost-row"><span>Supabase Pro</span><span class="bar"><i style="width:100%"></i></span><span class="val">~£20</span></div>
+        <div class="cost-row"><span>Vercel Pro (barındırma)</span><span class="bar"><i style="width:80%"></i></span><span class="val">~£16</span></div>
+        <div class="cost-row"><span>Alan adı + kurumsal e-posta</span><span class="bar"><i style="width:35%"></i></span><span class="val">~£7</span></div>
+        <div class="cost-row"><span>Inngest + Resend</span><span class="bar"><i style="width:2%"></i></span><span class="val">£0</span></div>
+        <div class="cost-row"><span>Claude API</span><span class="bar"><i style="width:15%"></i></span><span class="val">Kullanım</span></div>
+        <div class="cost-row"><span>Stripe</span><span class="bar"><i style="width:15%"></i></span><span class="val">~%1,5+20p</span></div>
+        <div class="cost-total"><span class="muted">Claude maliyeti standart 1–2 sayfalık belgede birkaç pence ile yaklaşık £0,30 arası.</span><b>~£50–70 / ay</b></div>
+      </div>
+    </div>
+
+    <div class="plan-sec" id="p-road">
+      <div class="sec-head"><p class="eyebrow">7 · Yol haritası</p><h2>Üç aşamada yayına alma</h2></div>
+      <div class="road">
+        <div class="card phase p1"><span class="dur">4–6 hafta</span><h3>İlk sürüm</h3><ul><li>Web sitesi</li><li>Belge yükleme ve anlık teklif</li><li>Stripe ödeme ve fatura</li><li>Claude taslağı</li><li>Kontrol editörü</li><li>Sertifikalı PDF ve e-posta teslim</li></ul></div>
+        <div class="card phase p2"><span class="dur">+4 hafta</span><h3>Faz 2</h3><ul><li>Yönetim paneli ve istatistikler</li><li>Terim sözlüğü</li><li>Çeviri belleği</li><li>Belge şablonları</li><li>QR doğrulama sayfası</li><li>Otomatik hatırlatmalar</li></ul></div>
+        <div class="card phase p3"><span class="dur">Sonrası</span><h3>Faz 3</h3><ul><li>Kurumsal hesaplar</li><li>Noter ve apostil süreci</li><li>Raporlama</li><li>WhatsApp bildirimleri</li><li>Birden fazla tercüman desteği</li></ul></div>
+      </div>
+    </div>
+
+    <div class="plan-sec" id="p-q">
+      <div class="sec-head"><p class="eyebrow">8 · Ablaya sorular</p><h2>Başlamadan önce netleşmesi gerekenler</h2></div>
+      <div class="qs">
+        <div class="card q"><b>Fiyatlandırma modeli</b>Sayfa başı mı, kelime başı mı, belge türüne göre sabit mi?</div>
+        <div class="card q"><b>En sık belge türleri</b>Hangi şablonlar önce hazırlanmalı?</div>
+        <div class="card q"><b>Posta ile teslim</b>Islak imzalı basılı nüsha gönderilecek mi?</div>
+        <div class="card q"><b>Noter ve apostil</b>Bu hizmet verilecek mi, yoksa yalnızca onaylı tercüme mi?</div>
+        <div class="card q"><b>Para birimleri</b>GBP, EUR, TRY hangileri?</div>
+        <div class="card q"><b>Muhasebe</b>Xero gibi bir muhasebe programı kullanılacak mı?</div>
+        <div class="card q"><b>Marka</b>İsim, logo, alan adı, imza ve kaşe görseli</div>
+        <div class="card q"><b>Süreler ve ücretler</b>Standart teslim süresi ve aciliyet ücretleri ne olacak?</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  // ---------- Routing ----------
+  var views = ["site","teklif","hesabim","yonetim","plan"];
+  function show(){
+    var h = (location.hash||"").replace("#","");
+    if(views.indexOf(h)<0) h="site";
+    views.forEach(function(v){ document.getElementById("v-"+v).hidden = (v!==h); });
+    document.querySelectorAll(".tabs a").forEach(function(a){
+      if(a.getAttribute("href")==="#"+h) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
+    });
+    window.scrollTo(0,0);
+  }
+  window.addEventListener("hashchange", show); show();
+
+  var toastEl = document.getElementById("toast"), tt;
+  function toast(msg){ toastEl.textContent=msg; toastEl.classList.add("show"); clearTimeout(tt); tt=setTimeout(function(){toastEl.classList.remove("show")},2600); }
+
+  // ---------- QR ----------
+  var qr = document.getElementById("qr"), pat="1111111100100110111011010001101110111010111000101001111111";
+  for(var i=0;i<49;i++){ var c=document.createElement("i"); if(pat[i]!=="1") c.className="o"; qr.appendChild(c); }
+
+  // ---------- Pricing (same rules as src/config/pricing.ts) ----------
+  var PER_PAGE={NUFUS_KAYIT_ORNEGI:3500,DOGUM_BELGESI:3500,EVLILIK_CUZDANI:3500,SABIKA_KAYDI:3500,EHLIYET:3000,DIPLOMA:3500,TRANSKRIPT:4000,BANKA_DOKUMU:4000};
+  var PER_WORD=12, MIN=3000, URG={STANDART:1,HIZLI:1.5,AYNI_GUN:2}, DEL={DIJITAL:0,POSTA:800,NOTER:7500,APOSTIL:12000};
+  var URG_L={HIZLI:"Hızlı teslim (+%50)",AYNI_GUN:"Aynı gün teslim (+%100)"}, DEL_L={POSTA:"Islak imzalı posta",NOTER:"Noter onayı",APOSTIL:"Noter + Apostil"};
+  var MANUAL=["SOZLESME","MAHKEME_KARARI"];
+  var $=function(id){return document.getElementById(id)};
+  function gbp(p){ return "£"+(p/100).toLocaleString("en-GB",{minimumFractionDigits:p%100?2:0,maximumFractionDigits:2}); }
+  function radio(n){ return document.querySelector('input[name="'+n+'"]:checked').value; }
+  function calc(){
+    var t=$("dtype").value, pp=PER_PAGE[t], lines=[], label=$("dtype").selectedOptions[0].textContent.replace(/ \(.*\)/,"");
+    $("f-pages").hidden=!pp; $("f-words").hidden=!!pp;
+    var pages=Math.max(1,parseInt($("pages").value)||1), words=Math.max(1,parseInt($("words").value)||1);
+    var amt = pp ? pp*pages : words*PER_WORD;
+    lines.push([label+(pp?" · "+pages+" sayfa":" · "+words.toLocaleString("tr-TR")+" kelime"), amt]);
+    var sub=Math.max(amt,MIN);
+    if(sub>amt) lines.push(["Minimum sipariş tamamlama", sub-amt]);
+    var u=radio("urg"); if(URG[u]>1){ var ex=Math.round(sub*(URG[u]-1)); lines.push([URG_L[u],ex]); sub+=ex; }
+    var d=radio("del"); if(DEL[d]){ lines.push([DEL_L[d],DEL[d]]); sub+=DEL[d]; }
+    $("lines").innerHTML = lines.map(function(l){return "<li><span>"+l[0]+"</span><span>"+gbp(l[1])+"</span></li>"}).join("");
+    $("total").textContent = gbp(sub);
+    var manual = MANUAL.indexOf(t)>=0;
+    $("review").hidden=!manual;
+    $("pay").textContent = manual ? "Teklif iste" : "Teklifi kabul et ve öde";
+  }
+  ["dtype","pages","words"].forEach(function(id){ $(id).addEventListener("input",calc); });
+  document.querySelectorAll('#qform input[type="radio"]').forEach(function(r){ r.addEventListener("change",calc); });
+  calc();
+
+  var drop=$("drop");
+  function gotFile(name){ $("fname").textContent=name; $("aibox").hidden=false; $("dtype").value="NUFUS_KAYIT_ORNEGI"; $("pages").value=2; calc(); }
+  $("file").addEventListener("change",function(e){ if(e.target.files[0]) gotFile(e.target.files[0].name); });
+  ["dragenter","dragover"].forEach(function(ev){ drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("over")}); });
+  ["dragleave","drop"].forEach(function(ev){ drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("over")}); });
+  drop.addEventListener("drop",function(e){ var f=e.dataTransfer.files[0]; if(f) gotFile(f.name); });
+  $("qform").addEventListener("submit",function(e){e.preventDefault()});
+  $("pay").addEventListener("click",function(e){
+    e.preventDefault();
+    if(MANUAL.indexOf($("dtype").value)>=0){ toast("Teklif talebiniz alındı (taslak). Tercüman fiyatı onaylayınca e-postanıza gelir."); return; }
+    $("sum-main").hidden=true; $("sum-ok").hidden=false;
+  });
+
+  // ---------- Customer panel ----------
+  var STEPS=["Belge yüklendi","Teklif kabul edildi","Ödeme alındı · fatura gönderildi","Tercüme hazırlanıyor","Tercüman kontrolünde","Onaylandı","Teslim edildi"];
+  var orders=[
+    {ref:"CVM-2026-0042",doc:"Nüfus Kayıt Örneği",pages:2,total:"£35,00",at:4,date:"24/11/2026",due:"26/11/2026 17:00",pill:["Kontrolde","p-acc"]},
+    {ref:"CVM-2026-0031",doc:"Diploma + Transkript",pages:3,total:"£115,00",at:7,date:"02/11/2026",due:"05/11/2026",pill:["Teslim edildi","p-ok"]},
+    {ref:"CVM-2026-0019",doc:"Evlilik Cüzdanı",pages:1,total:"£155,00",at:7,date:"14/10/2026",due:"17/10/2026",pill:["Teslim edildi","p-ok"],extra:"Noter + Apostil"}
+  ];
+  function renderOrder(i){
+    var o=orders[i];
+    document.querySelectorAll(".order-item").forEach(function(b,j){b.classList.toggle("on",j===i)});
+    var tl=STEPS.map(function(s,k){var cls=k<o.at?"done":(k===o.at?"now":""); var mark=k<o.at?"✓":(k+1);
+      var d=k<o.at?"Tamamlandı":(k===o.at?"Şu anda bu aşamada":"Bekliyor");
+      return '<li class="'+cls+'"><span class="dot">'+mark+'</span><div><div class="t">'+s+'</div><div class="d">'+d+'</div></div></li>'}).join("");
+    var delivered=o.at>=7;
+    $("odetail").innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><div><p class="mono muted" style="font-size:13px">'+o.ref+'</p><h3 style="font-size:24px;margin-top:2px">'+o.doc+'</h3><p class="muted" style="font-size:14px;margin-top:4px">'+o.pages+' sayfa · Türkçe → İngilizce'+(o.extra?' · '+o.extra:'')+' · '+o.total+'</p></div><span class="pill '+o.pill[1]+'">'+o.pill[0]+'</span></div>'+
+      '<p style="margin-top:14px;font-size:14px">Teslim tarihi: <b>'+o.due+'</b></p>'+
+      '<ol class="timeline">'+tl+'</ol>'+
+      '<p class="eyebrow" style="margin-top:6px">Dosyalar</p><div class="files">'+
+      '<div class="file"><span>Fatura · INV-'+o.ref.slice(4)+'.pdf</span><button class="btn btn-ghost" style="padding:6px 12px;font-size:13px" data-dl>İndir</button></div>'+
+      '<div class="file"><span>Onaylı tercüme · '+o.ref+'.pdf</span><button class="btn '+(delivered?'btn-primary':'btn-ghost')+'" style="padding:6px 12px;font-size:13px" '+(delivered?'data-dl':'disabled')+'>'+(delivered?'İndir':'Onay bekleniyor')+'</button></div></div>'+
+      (delivered?'<button class="btn btn-ghost" style="margin-top:14px" data-rev>Revizyon talep et</button>':'');
+  }
+  $("olist").innerHTML=orders.map(function(o,i){return '<button class="order-item" data-i="'+i+'"><span class="mono" style="font-size:13px">'+o.ref+'</span><b>'+o.doc+'</b><span class="pill '+o.pill[1]+'" style="justify-self:start">'+o.pill[0]+'</span></button>'}).join("");
+  $("olist").addEventListener("click",function(e){var b=e.target.closest(".order-item"); if(b) renderOrder(+b.dataset.i);});
+  $("odetail").addEventListener("click",function(e){
+    if(e.target.closest("[data-dl]")) toast("Taslak: gerçek sistemde PDF indirilir.");
+    if(e.target.closest("[data-rev]")) toast("Taslak: revizyon formu açılır, sipariş tercümana geri döner.");
+  });
+  renderOrder(0);
+
+  // ---------- Translator panel ----------
+  var done=[false,false,false];
+  function updFlags(){
+    var left=done.filter(function(x){return !x}).length;
+    $("flagstat").textContent = left ? left+" terim kontrol bekliyor" : "Tüm terimler kontrol edildi";
+    $("approve").disabled = left>0;
+  }
+  $("flags").addEventListener("click",function(e){
+    var b=e.target.closest("button[data-k]"); if(!b) return;
+    var k=+b.dataset.k; done[k]=true; b.closest(".flagc").classList.add("done"); b.textContent="Onaylandı ✓"; b.disabled=true;
+    document.querySelectorAll('#draft mark[data-f="'+k+'"]').forEach(function(m){m.classList.add("ok")});
+    updFlags();
+  });
+  $("approve").addEventListener("click",function(){ toast("Taslak: onay beyanı, imza ve QR eklendi; tercüme müşteriye gönderildi."); });
+  $("regen").addEventListener("click",function(){ toast("Taslak: Claude bu belgeyi yeniden çevirir (yaklaşık 30 saniye)."); });
+  $("queue").addEventListener("click",function(e){
+    var r=e.target.closest("tr"); if(!r) return;
+    document.querySelectorAll("#queue tr").forEach(function(x){x.classList.toggle("on",x===r)});
+    if(r.dataset.i!=="0") toast("Prototipte yalnızca CVM-2026-0042 editörde açılıyor.");
+  });
+
+  // ---------- Plan: modules ----------
+  var MODS=[
+    ["Web sitesi","Hizmetler, fiyatlar, SSS, güven unsurları, Türkçe ve İngilizce","MVP"],
+    ["Anlık teklif formu","Belge yükle, saniyeler içinde fiyat gör. Satışa dönüşümü en çok artıran özellik","MVP"],
+    ["Fiyat motoru","Belge türü, sayfa, kelime, aciliyet ve ek hizmetlere göre otomatik fiyat","MVP"],
+    ["Online ödeme","Stripe: kart, Apple Pay, Google Pay. GBP, EUR, TRY","MVP"],
+    ["Otomatik fatura","Ödeme gelince fatura PDF'i kesilir ve e-postayla gider","MVP"],
+    ["AI tercüme motoru","Claude taslak hazırlar, terim sözlüğüne uyar, belirsiz yerleri işaretler","MVP"],
+    ["Kontrol editörü","Orijinal ve taslak yan yana, işaretli terimler vurgulu, tek tıkla onay","MVP"],
+    ["Sertifikalı çıktı","Onay beyanı, imza, kaşe, tarih, referans no ve QR kod","MVP"],
+    ["Müşteri paneli","Sipariş takibi, faturalar, indirme, revizyon. Şifresiz e-posta bağlantısıyla giriş","MVP"],
+    ["Bildirimler","Her aşamada e-posta, istenirse WhatsApp","MVP"],
+    ["Yönetim paneli","İş kuyruğu, teslim tarihleri, gelir, bekleyen ödemeler","Faz 2"],
+    ["Çeviri belleği","Onaylanan her tercüme hafızaya girer, benzer belgede yeniden kullanılır","Faz 2"],
+    ["Terim sözlüğü","Ablanın hukuk terimleri sözlüğü. Claude her tercümede buna uyar","Faz 2"],
+    ["Belge şablonları","Nüfus kayıt, diploma, sabıka kaydı, tapu, vekâletname için hazır düzen","Faz 2"],
+    ["Doğrulama sayfası","QR kod okutulunca tercümenin gerçekliği teyit edilir","Faz 2"],
+    ["Kurumsal hesaplar","Hukuk büroları için toplu sipariş, aylık fatura, indirim","Faz 3"],
+    ["Noter ve apostil","Ek hizmet olarak noter onayı ve apostil sürecinin takibi","Faz 3"],
+    ["Raporlama","Aylık gelir, belge türü dağılımı, teslim süresi, AI düzeltme oranı","Faz 3"]
+  ];
+  var PCLS={"MVP":["İlk sürüm","p-acc"],"Faz 2":["Faz 2","p-info"],"Faz 3":["Faz 3","p-mute"]};
+  function renderMods(f){
+    $("mods").innerHTML=MODS.filter(function(m){return f==="all"||m[2]===f}).map(function(m){
+      return '<div class="card mod"><div class="top"><h3>'+m[0]+'</h3><span class="pill '+PCLS[m[2]][1]+'">'+PCLS[m[2]][0]+'</span></div><p>'+m[1]+'</p></div>'}).join("");
+  }
+  $("modfilter").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    document.querySelectorAll("#modfilter button").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
+    renderMods(b.dataset.p);
+  });
+  renderMods("all");
+
+  document.querySelectorAll("[data-jump]").forEach(function(a){
+    a.addEventListener("click",function(e){ e.preventDefault(); var t=$(a.dataset.jump); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); });
+  });
+
+  // ---------- Plan: checklist (per-viewer, optional storage) ----------
+  var boxes=document.querySelectorAll("#checklist input");
+  function updChk(){ var n=0; boxes.forEach(function(b){if(b.checked)n++}); $("chk-count").textContent=n+" / "+boxes.length; $("chk-bar").style.width=(n/boxes.length*100)+"%"; }
+  try{ var saved=JSON.parse(localStorage.getItem("cvm-check")||"{}"); boxes.forEach(function(b){ if(saved[b.id]) b.checked=true; }); }catch(e){}
+  boxes.forEach(function(b){ b.addEventListener("change",function(){
+    updChk(); try{ var s={}; boxes.forEach(function(x){s[x.id]=x.checked}); localStorage.setItem("cvm-check",JSON.stringify(s)); }catch(e){}
+  }); });
+  updChk();
+})();
+</script>
